@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<title>Dotted LED Text</title>
+<style>
+  body {
+    margin: 0;
+    background: black;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+  }
+  canvas {
+    background: black;
+  }
+</style>
+</head>
+<body>
+<canvas id="led"></canvas>
+
+<script>
+const canvas = document.getElementById('led');
+const ctx = canvas.getContext('2d');
+
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+const text = [
+  "Z TEJ BIEDNEJ ZIEMI",
+  "TESKNY SIE W NIEBO",
+  "O BOSKIE SERCE",
+  "ZLITUJ SIE NAD NAMI"
+];
+
+const dotSize = 4;
+const spacing = 6;
+
+function drawDot(x, y) {
+  ctx.fillStyle = '#ff8c00';
+  ctx.beginPath();
+  ctx.arc(x, y, dotSize, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawText() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  ctx.font = "bold 80px monospace";
+  ctx.fillStyle = "white";
+
+  text.forEach((line, i) => {
+    const y = 150 + i * 120;
+
+    for (let x = 0; x < canvas.width; x += spacing) {
+      for (let y2 = 0; y2 < 100; y2 += spacing) {
+        if (ctx.isPointInPath(new Path2D(getTextPath(line, 50, y)), x, y + y2)) {
+          drawDot(x, y + y2);
+        }
+      }
+    }
+  });
+}
+
+function getTextPath(text, x, y) {
+  const path = new Path2D();
+  path.addPath(new Path2D(), new DOMMatrix().translate(x, y));
+  ctx.font = "bold 80px monospace";
+  ctx.fillText(text, x, y);
+  return path;
+}
+
+setTimeout(drawText, 100);
+</script>
+</body>
+</html>
