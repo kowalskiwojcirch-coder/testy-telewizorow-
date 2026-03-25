@@ -2,76 +2,140 @@
 <html lang="pl">
 <head>
 <meta charset="UTF-8">
-<title>Dotted LED Text</title>
+<title>Śpiewnik LED</title>
 <style>
-  body {
-    margin: 0;
-    background: black;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    height: 100vh;
-  }
-  canvas {
-    background: black;
-  }
+body {
+  margin: 0;
+  display: flex;
+  height: 100vh;
+  background: #111;
+  font-family: Arial;
+}
+
+#panel {
+  width: 300px;
+  background: #222;
+  color: orange;
+  padding: 10px;
+  box-sizing: border-box;
+}
+
+button {
+  width: 100%;
+  margin: 5px 0;
+  padding: 10px;
+  background: #333;
+  color: orange;
+  border: none;
+  cursor: pointer;
+}
+
+#screen {
+  flex: 1;
+  background: black;
+}
 </style>
 </head>
 <body>
-<canvas id="led"></canvas>
+
+<div id="panel">
+  <h3>Śpiewnik</h3>
+  <button onclick="prevSlide()">◀ Poprzedni</button>
+  <button onclick="nextSlide()">Następny ▶</button>
+</div>
+
+<canvas id="screen"></canvas>
 
 <script>
-const canvas = document.getElementById('led');
-const ctx = canvas.getContext('2d');
+const canvas = document.getElementById("screen");
+const ctx = canvas.getContext("2d");
 
-canvas.width = window.innerWidth;
+canvas.width = window.innerWidth - 300;
 canvas.height = window.innerHeight;
 
-const text = [
-  "Z TEJ BIEDNEJ ZIEMI",
-  "TESKNY SIE W NIEBO",
-  "O BOSKIE SERCE",
-  "ZLITUJ SIE NAD NAMI"
+let slides = [
+  [
+    "Z TEJ BIEDNEJ ZIEMI",
+    "Z TEJ ŁEZ DOLINY",
+    "TĘSKNY SIĘ W NIEBO",
+    "UNOSI DŹWIĘK"
+  ],
+  [
+    "O BOSKIE SERCE",
+    "SKARBIE JEDYNY",
+    "WYSŁUCHAJ NAS"
+  ]
 ];
 
-const dotSize = 4;
-const spacing = 6;
+let current = 0;
 
 function drawDot(x, y) {
-  ctx.fillStyle = '#ff8c00';
+  ctx.fillStyle = "#ff8c00";
   ctx.beginPath();
-  ctx.arc(x, y, dotSize, 0, Math.PI * 2);
+  ctx.arc(x, y, 2, 0, Math.PI * 2);
   ctx.fill();
 }
 
-function drawText() {
+function drawLEDText(lines) {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-  ctx.font = "bold 80px monospace";
+  ctx.font = "bold 80px Arial";
   ctx.fillStyle = "white";
 
-  text.forEach((line, i) => {
-    const y = 150 + i * 120;
+  lines.forEach((line, i) => {
+    let y = 120 + i * 100;
 
-    for (let x = 0; x < canvas.width; x += spacing) {
-      for (let y2 = 0; y2 < 100; y2 += spacing) {
-        if (ctx.isPointInPath(new Path2D(getTextPath(line, 50, y)), x, y + y2)) {
+    let tempCanvas = document.createElement("canvas");
+    let tctx = tempCanvas.getContext("2d");
+
+    tempCanvas.width = canvas.width;
+    tempCanvas.height = 100;
+
+    tctx.font = "bold 80px Arial";
+    tctx.fillStyle = "white";
+    tctx.fillText(line, 50, 80);
+
+    let data = tctx.getImageData(0, 0, tempCanvas.width, tempCanvas.height);
+
+    for (let x = 0; x < tempCanvas.width; x += 8) {
+      for (let y2 = 0; y2 < tempCanvas.height; y2 += 8) {
+        let found = false;
+
+        // sprawdzamy mały obszar zamiast pojedynczego piksela
+        for (let dx = 0; dx < 4; dx++) {
+          for (let dy = 0; dy < 4; dy++) {
+            let px = x + dx;
+            let py = y2 + dy;
+            let index = (py * tempCanvas.width + px) * 4;
+            if (data.data[index + 3] > 128) {
+              found = true;
+              break;
+            }
+          }
+          if (found) break;
+        }
+
+        if (found) {
           drawDot(x, y + y2);
         }
       }
     }
   });
+}  });
 }
 
-function getTextPath(text, x, y) {
-  const path = new Path2D();
-  path.addPath(new Path2D(), new DOMMatrix().translate(x, y));
-  ctx.font = "bold 80px monospace";
-  ctx.fillText(text, x, y);
-  return path;
+function nextSlide() {
+  current = (current + 1) % slides.length;
+  drawLEDText(slides[current]);
 }
 
-setTimeout(drawText, 100);
+function prevSlide() {
+  current = (current - 1 + slides.length) % slides.length;
+  drawLEDText(slides[current]);
+}
+
+drawLEDText(slides[current]);
 </script>
+
 </body>
 </html>
